@@ -1,0 +1,123 @@
+# MI-3 News Scraper - RSS/Atom Feed Sources
+# Tiered sources for comprehensive financial/news coverage
+# Organized by tier: crypto, markets/FX, macro/official, supplemental
+
+feeds:
+  # === TIER 1: CRYPTO SOURCES ===
+  - name: CoinDesk
+    url: https://feeds.feedburner.com/coindesk
+    category: crypto
+    priority: high
+    quality: 0.9
+    
+  - name: Cointelegraph
+    url: https://cointelegraph.com/rss
+    category: crypto
+    priority: high
+    quality: 0.85
+    
+  - name: Bitcoin Magazine
+    url: https://bitcoinmagazine.com/feed
+    category: crypto
+    priority: high
+    quality: 0.8
+  
+  # === TIER 2: MARKETS/FX SOURCES ===
+  - name: Reuters - Business News
+    url: https://feeds.reuters.com/reuters/businessNews
+    category: business
+    priority: high
+    quality: 0.95
+    
+  - name: Reuters - Markets
+    url: https://feeds.reuters.com/reuters/marketsNews
+    category: markets
+    priority: high
+    quality: 0.95
+    
+  - name: Financial Times - Companies
+    url: https://www.ft.com/companies?format=rss
+    category: business
+    priority: high
+    quality: 0.9
+    
+  - name: Financial Times - Markets
+    url: https://www.ft.com/markets?format=rss
+    category: markets
+    priority: high
+    quality: 0.9
+    
+  - name: CNBC - Top News
+    url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+    category: news
+    priority: high
+    quality: 0.85
+    
+  - name: MarketWatch - Top Stories
+    url: https://feeds.marketwatch.com/marketwatch/topstories/
+    category: markets
+    priority: medium
+    quality: 0.8
+    
+  - name: Bloomberg - Markets
+    url: https://feeds.bloomberg.com/markets/news.rss
+    category: markets
+    priority: medium
+    quality: 0.9
+  
+  # === TIER 3: MACRO/OFFICIAL SOURCES ===
+  - name: SEC EDGAR - Press Releases
+    url: https://www.sec.gov/news/pressreleases.rss
+    category: regulatory
+    priority: medium
+    quality: 1.0
+    
+  - name: Federal Reserve - Press Releases
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+    category: central_bank
+    priority: high
+    quality: 1.0
+    
+  - name: Bureau of Labor Statistics
+    url: https://www.bls.gov/feed/news_release/rss.xml
+    category: economic_data
+    priority: medium
+    quality: 0.95
+    
+  - name: Bureau of Economic Analysis
+    url: https://www.bea.gov/rss/news
+    category: economic_data
+    priority: medium
+    quality: 0.95
+  
+  # === TIER 4: SUPPLEMENTAL TOPIC-FOCUSED ===
+  - name: Google News - Bitcoin
+    url: https://news.google.com/rss/search?q=bitcoin&hl=en&gl=US&ceid=US:en
+    category: crypto
+    priority: low
+    quality: 0.7
+    
+  - name: Google News - USD Index DXY
+    url: https://news.google.com/rss/search?q="USD+Index"+OR+"DXY"&hl=en&gl=US&ceid=US:en
+    category: forex
+    priority: low
+    quality: 0.7
+    
+  - name: Google News - Stock Market
+    url: https://news.google.com/rss/search?q="stock+market"+OR+"S%26P+500"&hl=en&gl=US&ceid=US:en
+    category: markets
+    priority: low
+    quality: 0.7
+  
+  # === LEGACY SOURCES (MAINTAINED) ===
+  - name: Yahoo Finance - Latest News
+    url: https://finance.yahoo.com/news/rssindex
+    category: finance
+    priority: medium
+    quality: 0.8
+    
+  - name: Google News - Business
+    url: https://news.google.com/rss/headlines/section/topic/BUSINESS
+    category: business
+    priority: medium
+    quality: 0.75

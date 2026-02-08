@@ -1,0 +1,69 @@
+# Environment
+.env
+.env.local
+
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+mi3.db
+
+# Logs
+logs/
+*.log
+
+# PID files
+pids/
+*.pid
+
+# IDEs
+.claude/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Debug
+debug/
+*.dump
+
+# Data
+/data
+data/*.json
+data/*.csv

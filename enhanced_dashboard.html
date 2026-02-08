@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MI-3 Sentiment Analytics | Real-time Trading Intelligence</title>
+
+    <!-- Modern Design System -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #0F172A;
+            --secondary: #1E293B;
+            --accent: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --success: #22C55E;
+            --neutral: #64748B;
+            --text-primary: #F8FAFC;
+            --text-secondary: #CBD5E1;
+            --border: #334155;
+            --card-bg: #1E293B;
+            --hover: #334155;
+        }
+
+        * {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.1);
+        }
+
+        .sentiment-positive { color: var(--success); }
+        .sentiment-negative { color: var(--danger); }
+        .sentiment-neutral { color: var(--neutral); }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--card-bg), rgba(30, 41, 59, 0.6));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .sentiment-bar {
+            height: 6px;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sentiment-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .news-item {
+            border-left: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .news-item:hover {
+            border-left-color: var(--accent);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .loading-skeleton {
+            background: linear-gradient(90deg, var(--secondary) 25%, var(--hover) 50%, var(--secondary) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .header-title {
+            font-weight: 700;
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .mini-chart {
+            width: 60px;
+            height: 30px;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: var(--primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.875rem;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .tooltip.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Header -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-700 sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="pulse-dot bg-green-500"></div>
+                        <h1 class="header-title">MI-3 Sentiment Analytics</h1>
+                    </div>
+                    <span class="text-sm text-slate-400">Real-time Trading Intelligence</span>
+                </div>
+
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center space-x-2 text-sm">
+                        <span class="status-indicator bg-green-500"></span>
+                        <span class="text-slate-300">Live</span>
+                    </div>
+                    <div id="lastUpdate" class="text-sm text-slate-400">
+                        Loading...
+                    </div>
+                    <button onclick="refreshData()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-8">
+        <!-- Key Metrics Overview -->
+        <section class="mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- BTC Sentiment Card -->
+                <div class="metric-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
+                                <span class="text-orange-500 font-bold">₿</span>
+                            </div>
+                            <div>
+                                <h3 class="text-sm text-slate-400">Bitcoin</h3>
+                                <p class="text-xs text-slate-500">BTC/USD</p>
+                            </div>
+                        </div>
+                        <canvas id="btcSparkline" class="mini-chart"></canvas>
+                    </div>
+                    <div class="flex items-end justify-between">
+                        <div>
+                            <p id="btcSentiment" class="text-2xl font-bold sentiment-neutral">--</p>
+                            <p id="btcChange" class="text-xs text-slate-500 mt-1">Loading...</p>
+                        </div>
+                        <div id="btcSignal" class="px-3 py-1 rounded-full text-xs font-medium">
+                            <!-- Signal indicator -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ETH Sentiment Card -->
+                <div class="metric-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                                <span class="text-blue-500 font-bold">Ξ</span>
+                            </div>
+                            <div>
+                                <h3 class="text-sm text-slate-400">Ethereum</h3>
+                                <p class="text-xs text-slate-500">ETH/USD</p>
+                            </div>
+                        </div>
+                        <canvas id="ethSparkline" class="mini-chart"></canvas>
+                    </div>
+                    <div class="flex items-end justify-between">
+                        <div>
+                            <p id="ethSentiment" class="text-2xl font-bold sentiment-neutral">--</p>
+                            <p id="ethChange" class="text-xs text-slate-500 mt-1">Loading...</p>
+                        </div>
+                        <div id="ethSignal" class="px-3 py-1 rounded-full text-xs font-medium">
+                            <!-- Signal indicator -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SPX Sentiment Card -->
+                <div class="metric-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                                <span class="text-green-500 font-bold">SP</span>
+                            </div>
+                            <div>
+                                <h3 class="text-sm text-slate-400">S&P 500</h3>
+                                <p class="text-xs text-slate-500">INDEX</p>
+                            </div>
+                        </div>
+                        <canvas id="spxSparkline" class="mini-chart"></canvas>
+                    </div>
+                    <div class="flex items-end justify-between">
+                        <div>
+                            <p id="spxSentiment" class="text-2xl font-bold sentiment-neutral">--</p>
+                            <p id="spxChange" class="text-xs text-slate-500 mt-1">Loading...</p>
+                        </div>
+                        <div id="spxSignal" class="px-3 py-1 rounded-full text-xs font-medium">
+                            <!-- Signal indicator -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Overview Card -->
+                <div class="metric-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-5 h-5 text-purple-500"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm text-slate-400">Market Pulse</h3>
+                                <p class="text-xs text-slate-500">Overall</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-end justify-between">
+                        <div>
+                            <p id="marketPulse" class="text-2xl font-bold">--</p>
+                            <p id="marketStatus" class="text-xs text-slate-500 mt-1">Analyzing...</p>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <div class="pulse-dot bg-green-500"></div>
+                            <span class="text-xs text-green-500">Active</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts and Analytics -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Sentiment Trend Chart -->
+            <div class="glass-card p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold">Sentiment Trends</h2>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="changeTimeframe('1h', this)" class="timeframe-btn px-3 py-1 text-xs rounded-lg bg-slate-700 hover:bg-slate-600 transition-colors">1H</button>
+                        <button onclick="changeTimeframe('4h', this)" class="timeframe-btn px-3 py-1 text-xs rounded-lg hover:bg-slate-700 transition-colors">4H</button>
+                        <button onclick="changeTimeframe('1d', this)" class="timeframe-btn px-3 py-1 text-xs rounded-lg hover:bg-slate-700 transition-colors">1D</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="sentimentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Market Distribution -->
+            <div class="glass-card p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold">Asset Distribution</h2>
+                    <div class="flex items-center space-x-2 text-sm text-slate-400">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                        <span>Live</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Detailed Metrics Table -->
+        <section class="glass-card p-6 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-semibold">Advanced Metrics</h2>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-slate-400">Window: <span id="currentWindow">15m</span></span>
+                    <div class="pulse-dot bg-green-500"></div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-slate-700">
+                            <th class="text-left py-3 px-4 text-sm font-medium text-slate-400">Asset</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-slate-400">Sentiment</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-slate-400">Z-Score</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-slate-400">Momentum</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-slate-400">Confidence</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-slate-400">News Count</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-slate-400">Signal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="metricsTable">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- News Feed -->
+        <section class="glass-card p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-semibold">Live News Feed</h2>
+                <div class="flex items-center space-x-4">
+                    <select id="newsFilter" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1 text-sm">
+                        <option value="all">All News</option>
+                        <option value="BTC">Bitcoin</option>
+                        <option value="ETH">Ethereum</option>
+                        <option value="SPX">S&P 500</option>
+                        <option value="USD">US Dollar</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="newsFeed" class="space-y-4 max-h-96 overflow-y-auto">
+                <!-- News items populated by JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900/90 backdrop-blur-md border-t border-slate-700 mt-12">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">MI-3 Advanced News Sentiment Analysis System</p>
+                <div class="flex items-center space-x-4 text-sm text-slate-400">
+                    <span>Version 2.0</span>
+                    <span>•</span>
+                    <span id="systemStatus">System Operational</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Global variables
+        let sentimentChart, distributionChart;
+        let currentTimeframe = '1h';
+        let historicalData = {};
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            loadInitialData();
+            startRealTimeUpdates();
+        });
+
+        // Initialize charts
+        function initializeCharts() {
+            // Sentiment Trend Chart
+            const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+            sentimentChart = new Chart(sentimentCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'BTC',
+                            data: [],
+                            borderColor: '#F97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'ETH',
+                            data: [],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'SPX',
+                            data: [],
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { color: '#CBD5E1' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' }
+                        },
+                        y: {
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' },
+                            min: -1,
+                            max: 1
+                        }
+                    }
+                }
+            });
+
+            // Distribution Chart
+            const distributionCtx = document.getElementById('distributionChart').getContext('2d');
+            distributionChart = new Chart(distributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            '#F97316', '#3B82F6', '#10B981', '#8B5CF6',
+                            '#EF4444', '#F59E0B', '#6366F1', '#14B8A6'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: { color: '#CBD5E1' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load initial data
+        async function loadInitialData() {
+            try {
+                // Add window parameter to API call
+                const windowParam = getTimeframeWindow(currentTimeframe);
+                const response = await fetch(`/features/latest?window=${windowParam}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const payload = await response.json();
+
+                // Handle different response formats
+                const items = Array.isArray(payload) ? payload :
+                              payload?.features ||
+                              Object.values(payload?.targets || {});
+
+                if (!items || !items.length) {
+                    throw new Error(`No sentiment data available for ${windowParam}`);
+                }
+
+                updateMetricsTable(items);
+                updateMetricCards(items);
+                updateDistributionChart(items);
+                await loadHistoricalData();
+
+            } catch (error) {
+                console.error('Error loading initial data:', error);
+                showError(`Failed to load sentiment data: ${error.message}`);
+
+                // Set error state in UI
+                updateMetricCardsWithError();
+            }
+        }
+
+        // Update metrics table
+        function updateMetricsTable(data) {
+            const tbody = document.getElementById('metricsTable');
+            tbody.innerHTML = '';
+
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-slate-800 hover:bg-slate-800/50 transition-colors';
+
+                const sentimentClass = item.S > 0.1 ? 'sentiment-positive' :
+                                     item.S < -0.1 ? 'sentiment-negative' : 'sentiment-neutral';
+
+                const signalClass = item.S > 0.2 ? 'bg-green-500/20 text-green-400' :
+                                  item.S < -0.2 ? 'bg-red-500/20 text-red-400' :
+                                  'bg-yellow-500/20 text-yellow-400';
+
+                const signal = item.S > 0.2 ? 'BULLISH' :
+                             item.S < -0.2 ? 'BEARISH' : 'NEUTRAL';
+
+                row.innerHTML = `
+                    <td class="py-3 px-4">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-medium">${item.target}</span>
+                            <span class="text-xs text-slate-500">${item.window}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="${sentimentClass} font-medium">${item.S.toFixed(3)}</span>
+                        <div class="sentiment-bar mt-1 ${sentimentClass}" style="width: ${Math.abs(item.S) * 100}%"></div>
+                    </td>
+                    <td class="py-3 px-4 text-slate-400">${item.Z ? item.Z.toFixed(3) : 'N/A'}</td>
+                    <td class="py-3 px-4">
+                        <span class="${item.velocity > 0 ? 'text-green-400' : 'text-red-400'}">
+                            ${item.velocity > 0 ? '↑' : '↓'} ${Math.abs(item.velocity).toFixed(4)}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-slate-400">${(item.confidence * 100).toFixed(1)}%</span>
+                            <div class="w-16 bg-slate-700 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: ${item.confidence * 100}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-slate-400">${item.count}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${signalClass}">${signal}</span>
+                    </td>
+                `;
+
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update metric cards
+        function updateMetricCards(data) {
+            if (!Array.isArray(data) || !data.length) {
+                // Set error state for all cards
+                ['btc', 'eth', 'spx'].forEach(asset => {
+                    document.getElementById(`${asset}Sentiment`).textContent = '--';
+                    document.getElementById(`${asset}Change`).textContent = 'No data';
+                    const signalEl = document.getElementById(`${asset}Signal`);
+                    signalEl.className = 'px-3 py-1 rounded-full text-xs font-medium bg-slate-700 text-slate-400';
+                    signalEl.textContent = 'NO DATA';
+                });
+
+                document.getElementById('marketPulse').textContent = '--';
+                document.getElementById('marketStatus').textContent = 'Awaiting data';
+                return;
+            }
+
+            const assets = ['BTC', 'ETH', 'SPX'];
+
+            assets.forEach(asset => {
+                const assetData = data.find(item => item.target === asset);
+                if (assetData) {
+                    document.getElementById(`${asset.toLowerCase()}Sentiment`).textContent = assetData.S.toFixed(3);
+                    document.getElementById(`${asset.toLowerCase()}Change`).textContent =
+                        `Δ${assetData.dS ? assetData.dS.toFixed(3) : 'N/A'}`;
+
+                    // Update signal
+                    const signalEl = document.getElementById(`${asset.toLowerCase()}Signal`);
+                    if (assetData.S > 0.2) {
+                        signalEl.className = 'px-3 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400';
+                        signalEl.textContent = 'BULLISH';
+                    } else if (assetData.S < -0.2) {
+                        signalEl.className = 'px-3 py-1 rounded-full text-xs font-medium bg-red-500/20 text-red-400';
+                        signalEl.textContent = 'BEARISH';
+                    } else {
+                        signalEl.className = 'px-3 py-1 rounded-full text-xs font-medium bg-yellow-500/20 text-yellow-400';
+                        signalEl.textContent = 'NEUTRAL';
+                    }
+
+                    // Update sentiment color
+                    const sentimentEl = document.getElementById(`${asset.toLowerCase()}Sentiment`);
+                    sentimentEl.className = `text-2xl font-bold ${
+                        assetData.S > 0.1 ? 'sentiment-positive' :
+                        assetData.S < -0.1 ? 'sentiment-negative' : 'sentiment-neutral'
+                    }`;
+                }
+            });
+
+            // Update market pulse
+            const avgSentiment = data.reduce((sum, item) => sum + item.S, 0) / data.length;
+            const marketPulseEl = document.getElementById('marketPulse');
+            marketPulseEl.textContent = avgSentiment.toFixed(3);
+            marketPulseEl.className = `text-2xl font-bold ${
+                avgSentiment > 0.1 ? 'sentiment-positive' :
+                avgSentiment < -0.1 ? 'sentiment-negative' : 'sentiment-neutral'
+            }`;
+
+            document.getElementById('marketStatus').textContent =
+                avgSentiment > 0.1 ? 'Bullish Market' :
+                avgSentiment < -0.1 ? 'Bearish Market' : 'Neutral Market';
+        }
+
+        // Update metric cards with error state
+        function updateMetricCardsWithError() {
+            updateMetricCards([]);
+        }
+
+        // Update distribution chart
+        function updateDistributionChart(data) {
+            const labels = data.map(item => item.target);
+            const values = data.map(item => Math.abs(item.S));
+
+            distributionChart.data.labels = labels;
+            distributionChart.data.datasets[0].data = values;
+            distributionChart.update();
+        }
+
+        // Convert dashboard timeframe to API window parameter
+        function getTimeframeWindow(timeframe) {
+            const mapping = {
+                '1h': '60m',    // 1 hour
+                '4h': '240m',   // 4 hours
+                '1d': '1440m'   // 1 day
+            };
+            return mapping[timeframe] || '15m'; // Default to 15m
+        }
+
+        // Load historical data
+        async function loadHistoricalData() {
+            const assets = ['BTC', 'ETH', 'SPX'];
+
+            for (const asset of assets) {
+                try {
+                    const window = getTimeframeWindow(currentTimeframe);
+                    const response = await fetch(`/features/history?target=${asset}&window=${window}`);
+                    const data = await response.json();
+
+                    if (data.features) {
+                        historicalData[asset] = data.features.slice(-20); // Last 20 data points
+                        updateSparkline(asset, historicalData[asset]);
+                    }
+                } catch (error) {
+                    console.error(`Error loading historical data for ${asset}:`, error);
+                }
+            }
+
+            updateSentimentChart();
+        }
+
+        // Update sparkline charts
+        function updateSparkline(asset, data) {
+            const canvas = document.getElementById(`${asset.toLowerCase()}Sparkline`);
+            if (!canvas || !data || data.length < 2) return;
+
+            const ctx = canvas.getContext('2d');
+            const values = data.map(d => d.S);
+            const lastValue = values[values.length - 1];
+            const firstValue = values[0];
+
+            // Create simple line chart
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = lastValue > firstValue ? '#10B981' : '#EF4444';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            values.forEach((value, index) => {
+                const x = (index / (values.length - 1)) * canvas.width;
+                const y = canvas.height - ((value + 1) / 2) * canvas.height;
+
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+
+            ctx.stroke();
+        }
+
+        // Update sentiment chart
+        function updateSentimentChart() {
+            // Get all unique timestamps from historical data
+            const timestamps = new Set();
+            Object.values(historicalData).forEach(data => {
+                data.forEach(item => timestamps.add(item.ts_bucket));
+            });
+
+            const sortedTimestamps = Array.from(timestamps).sort();
+
+            sentimentChart.data.labels = sortedTimestamps.map(ts =>
+                new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+            );
+
+            // Update datasets
+            sentimentChart.data.datasets.forEach(dataset => {
+                const asset = dataset.label;
+                if (historicalData[asset]) {
+                    dataset.data = historicalData[asset].map(item => item.S);
+                }
+            });
+
+            sentimentChart.update();
+        }
+
+        // Start real-time updates
+        function startRealTimeUpdates() {
+            setInterval(async () => {
+                await loadInitialData();
+                updateLastUpdateTime();
+                loadNewsFeed();
+            }, 15000); // Update every 15 seconds
+
+            updateLastUpdateTime();
+            loadNewsFeed();
+        }
+
+        // Update last update time
+        function updateLastUpdateTime() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent =
+                `Last updated: ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+
+        // Load news feed
+        async function loadNewsFeed() {
+            try {
+                const filter = document.getElementById('newsFilter').value;
+                const url = filter === 'all' ? '/latest?limit=10' : `/latest?limit=10&target=${filter}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                const newsFeed = document.getElementById('newsFeed');
+                newsFeed.innerHTML = '';
+
+                if (data.items && data.items.length > 0) {
+                    data.items.forEach(item => {
+                        const newsItem = document.createElement('div');
+                        newsItem.className = 'news-item p-4 rounded-lg border border-slate-800';
+
+                        const timeAgo = getTimeAgo(new Date(item.published));
+                        const sentiment = item.sentiment_score || 0;
+                        const sentimentClass = sentiment > 0.1 ? 'text-green-400' :
+                                             sentiment < -0.1 ? 'text-red-400' : 'text-yellow-400';
+
+                        newsItem.innerHTML = `
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <h4 class="font-medium text-slate-200 mb-1">${item.title}</h4>
+                                    <p class="text-sm text-slate-400 mb-2">${item.summary || item.description}</p>
+                                    <div class="flex items-center space-x-4 text-xs text-slate-500">
+                                        <span>${item.source}</span>
+                                        <span>${timeAgo}</span>
+                                        ${item.targets ? `<span class="${sentimentClass}">Sentiment: ${sentiment.toFixed(2)}</span>` : ''}
+                                    </div>
+                                </div>
+                                ${item.targets ? `
+                                    <div class="ml-4">
+                                        <span class="px-2 py-1 bg-slate-700 rounded text-xs">${item.targets[0]}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+
+                        newsFeed.appendChild(newsItem);
+                    });
+                } else {
+                    newsFeed.innerHTML = '<p class="text-slate-500 text-center py-8">No recent news items</p>';
+                }
+            } catch (error) {
+                console.error('Error loading news feed:', error);
+            }
+        }
+
+        // Get time ago string
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffInSeconds = Math.floor((now - date) / 1000);
+
+            if (diffInSeconds < 60) return 'Just now';
+            if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+            if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+            return `${Math.floor(diffInSeconds / 86400)}d ago`;
+        }
+
+        // Refresh data
+        async function refreshData() {
+            const refreshBtn = document.querySelector('[onclick="refreshData()"] i');
+            refreshBtn.style.animation = 'spin 1s linear';
+
+            await loadInitialData();
+            loadNewsFeed();
+
+            setTimeout(() => {
+                refreshBtn.style.animation = '';
+            }, 1000);
+        }
+
+        // Change timeframe
+        function changeTimeframe(timeframe, buttonElement) {
+            currentTimeframe = timeframe;
+
+            // Update button styles
+            document.querySelectorAll('.timeframe-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-700');
+                btn.classList.add('hover:bg-slate-700');
+            });
+
+            buttonElement.classList.add('bg-slate-700');
+            buttonElement.classList.remove('hover:bg-slate-700');
+
+            // Update window display in Advanced Metrics
+            const window = getTimeframeWindow(currentTimeframe);
+            document.getElementById('currentWindow').textContent = window;
+
+            // Reload data with new timeframe
+            loadInitialData();
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'fixed top-20 right-6 bg-red-500/20 border border-red-500 rounded-lg p-4 text-red-400 z-50';
+            errorDiv.textContent = message;
+
+            document.body.appendChild(errorDiv);
+
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+
+        // Add spin animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // News filter change handler
+        document.getElementById('newsFilter').addEventListener('change', loadNewsFeed);
+    </script>
+</body>
+</html>

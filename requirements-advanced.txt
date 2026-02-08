@@ -1,0 +1,15 @@
+# Advanced Dependencies for MI-3 Enhanced Sentiment Analysis
+# Scientific computing and statistical analysis libraries
+
+# Core scientific computing
+numpy>=1.23.0
+scipy>=1.9.0
+
+# Machine Learning (for statistical validation)
+scikit-learn>=1.2.0
+
+# Data analysis
+pandas>=1.5.0
+
+# Statistical testing and validation
+statsmodels>=0.13.0

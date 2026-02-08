@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# MI-3 Real-Time Sentiment Analytics System - Convenience Launcher
+# This script provides easy access to the MI-3 management script
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/scripts" && pwd)"
+
+# Check if the main script exists
+if [[ ! -f "$SCRIPT_DIR/start_mi3_stack.sh" ]]; then
+    echo "Error: MI-3 startup script not found at $SCRIPT_DIR/start_mi3_stack.sh"
+    exit 1
+fi
+
+# Execute the main script with all arguments
+exec "$SCRIPT_DIR/start_mi3_stack.sh" "$@"
